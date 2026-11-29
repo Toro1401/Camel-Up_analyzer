@@ -4,106 +4,132 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Exact Camel Up leg probability analyzer">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#1d1b17">
   <title>Camel Up · Leg Analyzer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1b17'/%3E%3Cpath d='M16 7 26 25H6z' fill='%23d9572b'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#workspace">Skip to race setup</a>
+
   <header class="site-header">
-    <div class="brand-mark" aria-hidden="true">CU</div>
-    <div>
-      <p class="eyebrow">Exact probability engine</p>
-      <h1>Camel Up Leg Analyzer</h1>
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7"></rect>
+        <path d="M16 7 26 25H6z"></path>
+      </svg>
+      <div class="brand-text">
+        <h1 translate="no">Camel Up Leg Analyzer</h1>
+        <p class="eyebrow">Exact probability engine</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="status-chip"><i aria-hidden="true"></i>Running locally</span>
     </div>
   </header>
 
   <main>
-    <section class="intro">
+    <section class="intro" aria-labelledby="intro-title">
       <div>
-        <p class="section-kicker">Build the current race</p>
-        <h2>Set the board. See every possible finish.</h2>
-        <p>Place the camels, arrange each tower from top to bottom, mark rolled dice and set spectator tiles. The analysis is exhaustive—not a simulation.</p>
+        <p class="section-kicker">Race setup</p>
+        <h2 id="intro-title">Set the board. See every possible finish.</h2>
+        <p class="intro-copy">Place the camels, arrange each tower from top to bottom, mark rolled dice and set spectator tiles. Every remaining roll sequence is enumerated, not simulated.</p>
       </div>
-      <div class="legend" aria-label="Track legend">
-        <span><i class="legend-dot legend-finish"></i> Finish between 16 &amp; 1</span>
-        <span><i class="legend-dot legend-cheer"></i> Cheer +1</span>
-        <span><i class="legend-dot legend-boo"></i> Boo −1</span>
-      </div>
+      <ul class="legend" aria-label="Track legend">
+        <li><i class="legend-dot legend-finish"></i>Finish line between 16 and 1</li>
+        <li><i class="legend-dot legend-cheer"></i>Cheering tile, +1</li>
+        <li><i class="legend-dot legend-boo"></i>Booing tile, −1</li>
+      </ul>
     </section>
 
-    <section class="workspace" aria-label="Race setup">
+    <section class="workspace" id="workspace" aria-label="Race setup" tabindex="-1">
       <aside class="control-panel">
-        <div class="panel-heading">
-          <div>
-            <p class="step-number">01</p>
-            <h2>Dice</h2>
+        <section class="panel-section" aria-labelledby="dice-title">
+          <div class="panel-heading">
+            <h2 id="dice-title"><span class="step-number" aria-hidden="true">1</span>Dice</h2>
+            <span class="panel-status" id="dice-status"></span>
           </div>
-          <span class="panel-status" id="dice-status"></span>
-        </div>
-        <p class="help-text">Select every die that has already come out of the pyramid.</p>
-        <div class="dice-grid" id="dice-controls"></div>
+          <p class="help-text">Select every die that has already come out of the pyramid.</p>
+          <div class="dice-grid" id="dice-controls"></div>
+        </section>
 
-        <div class="panel-divider"></div>
-
-        <div class="panel-heading compact">
-          <div>
-            <p class="step-number">02</p>
-            <h2>Camels</h2>
+        <section class="panel-section" aria-labelledby="camels-title">
+          <div class="panel-heading">
+            <h2 id="camels-title"><span class="step-number" aria-hidden="true">2</span>Camels</h2>
           </div>
-        </div>
-        <p class="help-text">Drag a camel onto the track, or select it and then choose a space.</p>
-        <div class="camel-roster" id="camel-roster"></div>
-        <p class="selection-hint" id="selection-hint" aria-live="polite">No camel selected</p>
+          <p class="help-text">Drag a camel onto the track, or select it and then choose a space.</p>
+          <div class="camel-roster" id="camel-roster"></div>
+          <p class="selection-hint" id="selection-hint" aria-live="polite">No camel selected</p>
+        </section>
 
-        <div class="panel-divider"></div>
-
-        <div class="panel-heading compact">
-          <div>
-            <p class="step-number">03</p>
-            <h2>Spectator tiles</h2>
+        <section class="panel-section" aria-labelledby="tiles-title">
+          <div class="panel-heading">
+            <h2 id="tiles-title"><span class="step-number" aria-hidden="true">3</span>Spectator tiles</h2>
           </div>
-        </div>
-        <p class="help-text">Use the tile button on an empty space to cycle: none → cheer → boo.</p>
+          <p class="help-text">Use the <strong>Tile</strong> button on an empty space to cycle: none → cheer → boo.</p>
+        </section>
       </aside>
 
-      <section class="board-panel">
+      <section class="board-panel" aria-labelledby="board-title">
         <div class="board-toolbar">
           <div>
             <p class="section-kicker">Clockwise race track</p>
-            <h2>Current positions</h2>
+            <h2 id="board-title">Current positions</h2>
           </div>
-          <button class="button button-quiet" id="clear-board" type="button">Reset board</button>
+          <button class="button button-quiet" id="clear-board" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 4v3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Reset board
+          </button>
+        </div>
+        <div class="notice" id="notice" role="status" hidden>
+          <span id="notice-text"></span>
+          <button class="button button-quiet" id="notice-undo" type="button">Undo reset</button>
         </div>
         <div class="track-shell">
           <div class="track" id="track" aria-label="16-space race track"></div>
           <div class="track-center" aria-hidden="true">
-            <span class="pyramid">△</span>
-            <strong>PYRAMID</strong>
-            <small>Clockwise ↻</small>
+            <svg class="pyramid" viewBox="0 0 120 96">
+              <path d="M60 6 114 90H6z" class="pyramid-face"></path>
+              <path d="M60 6 114 90H60z" class="pyramid-shade"></path>
+              <path d="M33 48h54M20 69h80" class="pyramid-lines"></path>
+            </svg>
+            <strong>Pyramid</strong>
+            <small>Camels race clockwise ↻</small>
           </div>
         </div>
-        <p class="stack-note">Within each space, the top camel is shown first. Use the arrow buttons to change the tower order.</p>
+        <p class="stack-note">In each space the top camel is listed first. Use the arrows to change the tower order.</p>
       </section>
     </section>
 
-    <section class="run-panel">
+    <section class="run-panel" aria-labelledby="run-title">
       <div>
-        <p class="section-kicker">Ready when you are</p>
-        <h2>Calculate the rest of this leg</h2>
+        <h2 id="run-title">Calculate the rest of this leg</h2>
         <p id="run-summary">Six dice remain; five will be revealed.</p>
       </div>
       <button class="button button-primary" id="analyze" type="button">
-        <span class="button-label">Analyze every outcome</span>
         <span class="button-loader" aria-hidden="true"></span>
+        <span class="button-label">Analyze every outcome</span>
       </button>
     </section>
 
     <div class="message" id="message" role="alert" hidden></div>
 
-    <section class="results" id="results" hidden aria-live="polite">
+    <p class="visually-hidden" id="live-status" role="status" aria-live="polite"></p>
+
+    <section class="results-empty" id="results-empty" aria-label="Results">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 38V22m10 16V12m10 26V26m10 12V16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      <div>
+        <h2>No results yet</h2>
+        <p>Run the analysis to see finishing odds, expected movement and spectator tile payouts. Changing the board clears old results.</p>
+      </div>
+    </section>
+
+    <section class="results" id="results" hidden aria-labelledby="results-title">
       <div class="results-heading">
         <div>
           <p class="section-kicker">Exact results</p>
-          <h2>Where the leg can go</h2>
+          <h2 id="results-title">Where the leg can go</h2>
         </div>
         <span class="result-time" id="result-time"></span>
       </div>
@@ -112,11 +138,8 @@
 
       <article class="result-card">
         <div class="card-heading">
-          <div>
-            <p class="step-number">A</p>
-            <h3>Finishing probabilities</h3>
-          </div>
-          <p>Higher saturation means a more likely result.</p>
+          <h3><span class="step-number" aria-hidden="true">A</span>Finishing probabilities</h3>
+          <p>Ordered by expected rank. Darker cells mean a more likely result.</p>
         </div>
         <div class="table-wrap">
           <table id="rank-table"></table>
@@ -125,10 +148,7 @@
 
       <article class="result-card">
         <div class="card-heading">
-          <div>
-            <p class="step-number">B</p>
-            <h3>Movement</h3>
-          </div>
+          <h3><span class="step-number" aria-hidden="true">B</span>Movement</h3>
           <p>Net move is signed; distance counts movement in both directions.</p>
         </div>
         <div class="table-wrap">
@@ -138,10 +158,7 @@
 
       <article class="result-card" id="tile-results" hidden>
         <div class="card-heading">
-          <div>
-            <p class="step-number">C</p>
-            <h3>Spectator tiles</h3>
-          </div>
+          <h3><span class="step-number" aria-hidden="true">C</span>Spectator tiles</h3>
           <p>Each trigger is worth one Egyptian Pound to its owner.</p>
         </div>
         <div class="table-wrap">
@@ -152,7 +169,7 @@
   </main>
 
   <footer>
-    <span>Camel Up exact leg analyzer</span>
+    <span><span translate="no">Camel Up</span> exact leg analyzer</span>
     <span>All state stays on this computer.</span>
   </footer>
 

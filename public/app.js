@@ -29,6 +29,8 @@ const DEFAULT_STATE = {
 
 let state = loadSavedState() ?? structuredClone(DEFAULT_STATE);
 let selectedCamel = null;
+let undoSnapshot = null;
+let noticeTimer = null;
 
 const elements = {
   track: document.querySelector("#track"),
@@ -40,6 +42,11 @@ const elements = {
   analyze: document.querySelector("#analyze"),
   message: document.querySelector("#message"),
   results: document.querySelector("#results"),
+  resultsEmpty: document.querySelector("#results-empty"),
+  liveStatus: document.querySelector("#live-status"),
+  notice: document.querySelector("#notice"),
+  noticeText: document.querySelector("#notice-text"),
+  noticeUndo: document.querySelector("#notice-undo"),
   summaryCards: document.querySelector("#summary-cards"),
   rankTable: document.querySelector("#rank-table"),
   movementTable: document.querySelector("#movement-table"),
@@ -65,6 +72,7 @@ function isPlausibleState(value) {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  hideNotice();
 }
 
 function camelStyle(camel) {
@@ -100,6 +108,10 @@ function selectCamel(camel) {
   document.querySelectorAll(".camel-token").forEach((token) => {
     token.classList.toggle("selected", token.dataset.camel === camel);
   });
+  document.querySelectorAll(".track-space").forEach((element) => {
+    const space = Number(element.dataset.space);
+    element.setAttribute("aria-label", describeSpace(space, stackOn(space), trapOn(space)));
+  });
 }
 
 function renderDice() {
@@ -112,13 +124,13 @@ function renderDice() {
     button.dataset.die = die;
     button.setAttribute("aria-pressed", rolled ? "true" : "false");
     if (die !== "grey") button.style.setProperty("--camel-color", CAMEL_COLORS[die]);
-    button.innerHTML = `<span class="die-icon" aria-hidden="true"></span><span class="die-name">${die}</span>`;
+    button.innerHTML = `<span class="die-icon" aria-hidden="true"></span><span class="die-text"><span class="die-name">${die}</span><span class="die-state">${rolled ? "Rolled" : "In pyramid"}</span></span>`;
     button.title = rolled ? `${die} die already rolled` : `${die} die still in pyramid`;
     button.addEventListener("click", () => toggleDie(die));
     elements.diceControls.append(button);
   }
   const remaining = ALL_DICE.length - state.rolledDice.length;
-  elements.diceStatus.textContent = `${remaining} inside`;
+  elements.diceStatus.textContent = `${remaining} of ${ALL_DICE.length} inside`;
   elements.runSummary.textContent = remaining >= 2
     ? `${remaining} dice remain; ${remaining - 1} will be revealed before this leg scores.`
     : "This leg has already finished. Mark fewer dice as rolled to analyze it.";
@@ -188,7 +200,7 @@ function cycleTrap(space) {
   if (stackOn(space) || space === 1) return;
   const existing = trapOn(space);
   if (!existing && state.traps.some((trap) => Math.abs(trap.space - space) === 1)) {
-    showMessage("Spectator tiles cannot be placed on adjacent spaces.");
+    showMessage("Spectator tiles cannot be placed on adjacent spaces. Remove the neighboring tile first, or choose a space at least two away.");
     return;
   }
   showMessage(null);
@@ -200,6 +212,15 @@ function cycleTrap(space) {
   hideResults();
 }
 
+function describeSpace(space, stack, trap) {
+  const parts = [`Track space ${space}${space === 1 ? ", finish line" : ""}`];
+  if (stack) parts.push(`Camels from top: ${[...stack.camels].reverse().join(", ")}`);
+  else if (trap) parts.push(trap.side === "cheer" ? "Cheering tile, +1" : "Booing tile, −1");
+  else parts.push("Empty");
+  if (selectedCamel) parts.push(`Press Enter to place ${selectedCamel} here`);
+  return parts.join(". ");
+}
+
 function renderTrack() {
   elements.track.replaceChildren();
   for (let space = 1; space <= 16; space += 1) {
@@ -209,11 +230,12 @@ function renderTrack() {
     spaceElement.className = `track-space space-${space}${trap ? ` has-${trap.side}` : ""}${space === 1 ? " finish-space" : ""}`;
     spaceElement.dataset.space = String(space);
     spaceElement.tabIndex = 0;
-    spaceElement.setAttribute("aria-label", `Track space ${space}`);
+    spaceElement.setAttribute("aria-label", describeSpace(space, stack, trap));
     spaceElement.addEventListener("click", () => {
       if (selectedCamel) moveCamelTo(selectedCamel, space);
     });
     spaceElement.addEventListener("keydown", (event) => {
+      if (event.target !== spaceElement) return;
       if ((event.key === "Enter" || event.key === " ") && selectedCamel) {
         event.preventDefault();
         moveCamelTo(selectedCamel, space);
@@ -250,6 +272,9 @@ function renderTrack() {
       tileButton.className = "tile-cycle";
       tileButton.textContent = trap ? (trap.side === "cheer" ? "+1 →" : "−1 ←") : "⊕ Tile";
       tileButton.title = trap ? `${trap.side} tile; click to change` : "Add spectator tile";
+      tileButton.setAttribute("aria-label", trap
+        ? `Space ${space}: ${trap.side === "cheer" ? "cheering tile, +1" : "booing tile, −1"}. Change tile`
+        : `Add spectator tile on space ${space}`);
       tileButton.addEventListener("click", (event) => {
         event.stopPropagation();
         cycleTrap(space);
@@ -284,6 +309,7 @@ function renderTrack() {
         up.type = "button";
         up.textContent = "▲";
         up.title = `Move ${camel} toward the top`;
+        up.setAttribute("aria-label", up.title);
         up.disabled = actualIndex === stack.camels.length - 1;
         up.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -293,6 +319,7 @@ function renderTrack() {
         down.type = "button";
         down.textContent = "▼";
         down.title = `Move ${camel} toward the bottom`;
+        down.setAttribute("aria-label", down.title);
         down.disabled = actualIndex === 0;
         down.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -326,11 +353,11 @@ function analysisPayload() {
 
 function validateClientState() {
   const remaining = ALL_DICE.filter((die) => !state.rolledDice.includes(die));
-  if (remaining.length < 2) return "At least two dice must still be inside the pyramid.";
+  if (remaining.length < 2) return "At least two dice must still be inside the pyramid. Unmark a rolled die in step 1 to continue.";
   const trapSpaces = state.traps.map((trap) => trap.space).sort((a, b) => a - b);
   for (let index = 1; index < trapSpaces.length; index += 1) {
     if (trapSpaces[index] - trapSpaces[index - 1] === 1) {
-      return `Spectator tiles cannot be adjacent (spaces ${trapSpaces[index - 1]} and ${trapSpaces[index]}).`;
+      return `Spectator tiles cannot be adjacent (spaces ${trapSpaces[index - 1]} and ${trapSpaces[index]}). Remove one of them to continue.`;
     }
   }
   return null;
@@ -345,6 +372,8 @@ async function runAnalysis() {
   showMessage(null);
   elements.analyze.disabled = true;
   elements.analyze.classList.add("loading");
+  const label = elements.analyze.querySelector(".button-label");
+  label.textContent = "Calculating…";
   const startedAt = performance.now();
   try {
     const response = await fetch("/api/analyze", {
@@ -360,6 +389,7 @@ async function runAnalysis() {
   } finally {
     elements.analyze.disabled = false;
     elements.analyze.classList.remove("loading");
+    label.textContent = "Analyze every outcome";
   }
 }
 
@@ -370,14 +400,35 @@ function showMessage(text) {
 
 function hideResults() {
   elements.results.hidden = true;
+  elements.resultsEmpty.hidden = false;
+}
+
+const LOCALE = document.documentElement.lang || "en";
+const formatterCache = new Map();
+
+function formatter(style, digits) {
+  const key = `${style}:${digits}`;
+  if (!formatterCache.has(key)) {
+    formatterCache.set(key, new Intl.NumberFormat(LOCALE, {
+      style,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      useGrouping: style === "decimal" ? "auto" : false,
+    }));
+  }
+  return formatterCache.get(key);
 }
 
 function formatPercent(value, digits = 2) {
-  return `${(value * 100).toFixed(digits)}%`;
+  return formatter("percent", digits).format(value);
 }
 
 function formatNumber(value, digits = 3) {
-  return Number(value).toFixed(digits);
+  return formatter("decimal", digits).format(Number(value));
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function camelNameMarkup(camel) {
@@ -412,23 +463,23 @@ function metricCell(value, className, heat) {
 
 function renderResults(result, elapsedMs) {
   elements.summaryCards.innerHTML = [
-    ["Outcomes", result.maximumObservableOutcomes.toLocaleString()],
+    ["Outcomes", formatNumber(result.maximumObservableOutcomes, 0)],
     ["Race ends", formatPercent(result.raceEndProbability)],
     ["Expected rolls", formatNumber(result.diceRevealed.mean, 2)],
     ["Probability checked", formatPercent(result.probabilitySum)],
   ].map(([label, value]) => `<div class="summary-card"><span>${label}</span><strong>${value}</strong></div>`).join("");
+  const ordinal = ["1st", "2nd", "3rd", "4th", "5th"];
 
   const forecastOrder = [...RACING_CAMELS].sort((first, second) => compareForecasts(result, first, second));
-  const positionIcons = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
   const rankRows = forecastOrder.map((camel, forecastIndex) => {
     const metrics = result.camels[camel];
     const cells = metrics.rankProbabilities.map((probability) =>
       `<td class="probability-cell" style="--probability:${probability}">${formatPercent(probability)}</td>`,
     ).join("");
-    return `<tr class="${forecastIndex === 0 ? "winner-row" : ""}"><td><span class="forecast-rank" title="Forecast position ${forecastIndex + 1}">${positionIcons[forecastIndex]}</span>${camelNameMarkup(camel)}</td>${cells}<td>${formatNumber(metrics.expectedRank, 2)}</td></tr>`;
+    return `<tr class="${forecastIndex === 0 ? "winner-row" : ""}"><td><span class="forecast-rank rank-${forecastIndex + 1}" title="Forecast position ${forecastIndex + 1}">${forecastIndex + 1}</span>${camelNameMarkup(camel)}</td>${cells}<td>${formatNumber(metrics.expectedRank, 2)}</td></tr>`;
   });
   elements.rankTable.innerHTML = tableMarkup(
-    ["Forecast", "<span class=\"rank-heading\">🥇 1st</span>", "<span class=\"rank-heading\">🥈 2nd</span>", "<span class=\"rank-heading\">🥉 3rd</span>", "<span class=\"rank-heading\">4️⃣ 4th</span>", "<span class=\"rank-heading\">5️⃣ 5th</span>", "Avg rank"],
+    ["Forecast", ...ordinal.map((label) => `<span class="rank-heading">${label}</span>`), "Avg rank"],
     rankRows,
   );
 
@@ -469,21 +520,43 @@ function renderResults(result, elapsedMs) {
     elements.tileTable.innerHTML = tableMarkup(["Tile", "Chance triggered", "Expected triggers / EP"], tileRows);
   }
 
-  elements.resultTime.textContent = `Calculated in ${(elapsedMs / 1000).toFixed(2)} s`;
+  elements.resultTime.textContent = `Calculated in ${formatNumber(elapsedMs / 1000, 2)} s`;
+  elements.liveStatus.textContent = `Analysis complete: ${formatNumber(result.maximumObservableOutcomes, 0)} outcomes. Most likely leg winner: ${forecastOrder[0]}.`;
   elements.results.hidden = false;
-  elements.results.scrollIntoView({ behavior: "smooth", block: "start" });
+  elements.resultsEmpty.hidden = true;
+  elements.results.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+}
+
+function hideNotice() {
+  clearTimeout(noticeTimer);
+  elements.notice.hidden = true;
+  undoSnapshot = null;
 }
 
 function resetBoard() {
+  const snapshot = structuredClone(state);
   state = structuredClone(DEFAULT_STATE);
   selectedCamel = null;
   saveState();
   renderAll();
   hideResults();
   showMessage(null);
+  undoSnapshot = snapshot;
+  elements.noticeText.textContent = "Board reset to the starting setup.";
+  elements.notice.hidden = false;
+  noticeTimer = setTimeout(hideNotice, 8000);
+}
+
+function undoReset() {
+  if (!undoSnapshot) return;
+  state = undoSnapshot;
+  saveState();
+  renderAll();
+  elements.liveStatus.textContent = "Previous board restored.";
 }
 
 document.querySelector("#clear-board").addEventListener("click", resetBoard);
+elements.noticeUndo.addEventListener("click", undoReset);
 elements.analyze.addEventListener("click", runAnalysis);
 
 renderAll();
