@@ -74,7 +74,7 @@ function validateConfig(config) {
   }
 
   if (!Array.isArray(config.remainingDice) || config.remainingDice.length < 2) {
-    throw new Error("remainingDice must contain at least 2 dice; otherwise the leg is already over");
+    throw new Error("remainingDice must contain at least 2 dice, otherwise the leg is already over");
   }
   const seenDice = new Set();
   for (const die of config.remainingDice) {

@@ -42,7 +42,6 @@ const elements = {
   analyze: document.querySelector("#analyze"),
   message: document.querySelector("#message"),
   results: document.querySelector("#results"),
-  resultsEmpty: document.querySelector("#results-empty"),
   liveStatus: document.querySelector("#live-status"),
   notice: document.querySelector("#notice"),
   noticeText: document.querySelector("#notice-text"),
@@ -52,7 +51,6 @@ const elements = {
   movementTable: document.querySelector("#movement-table"),
   tileResults: document.querySelector("#tile-results"),
   tileTable: document.querySelector("#tile-table"),
-  resultTime: document.querySelector("#result-time"),
 };
 
 function loadSavedState() {
@@ -132,8 +130,8 @@ function renderDice() {
   const remaining = ALL_DICE.length - state.rolledDice.length;
   elements.diceStatus.textContent = `${remaining} of ${ALL_DICE.length} inside`;
   elements.runSummary.textContent = remaining >= 2
-    ? `${remaining} dice remain; ${remaining - 1} will be revealed before this leg scores.`
-    : "This leg has already finished. Mark fewer dice as rolled to analyze it.";
+    ? `${remaining} dice remain, ${remaining - 1} will be revealed before this leg scores`
+    : "This leg has already finished. Mark fewer dice as rolled to analyze it";
 }
 
 function toggleDie(die) {
@@ -200,7 +198,7 @@ function cycleTrap(space) {
   if (stackOn(space) || space === 1) return;
   const existing = trapOn(space);
   if (!existing && state.traps.some((trap) => Math.abs(trap.space - space) === 1)) {
-    showMessage("Spectator tiles cannot be placed on adjacent spaces. Remove the neighboring tile first, or choose a space at least two away.");
+    showMessage("Spectator tiles cannot be placed on adjacent spaces. Remove the neighboring tile first, or choose a space at least two away");
     return;
   }
   showMessage(null);
@@ -264,7 +262,8 @@ function renderTrack() {
     if (space === 1) {
       const finish = document.createElement("span");
       finish.className = "finish-flag";
-      finish.textContent = "FINISH";
+      finish.textContent = "🏁";
+      finish.title = "Finish line";
       header.append(finish);
     }
     if (canShowTileButton(space, stack, trap)) {
@@ -272,7 +271,7 @@ function renderTrack() {
       tileButton.type = "button";
       tileButton.className = "tile-cycle";
       tileButton.textContent = trap ? (trap.side === "cheer" ? "+1 →" : "−1 ←") : "⊕ Tile";
-      tileButton.title = trap ? `${trap.side} tile; click to change` : "Add spectator tile";
+      tileButton.title = trap ? `${trap.side} tile, click to change` : "Add spectator tile";
       tileButton.setAttribute("aria-label", trap
         ? `Space ${space}: ${trap.side === "cheer" ? "cheering tile, +1" : "booing tile, −1"}. Change tile`
         : `Add spectator tile on space ${space}`);
@@ -281,6 +280,12 @@ function renderTrack() {
         cycleTrap(space);
       });
       header.append(tileButton);
+    }
+    if (stack) {
+      const topLabel = document.createElement("span");
+      topLabel.className = "top-label";
+      topLabel.textContent = "Top";
+      header.append(topLabel);
     }
     spaceElement.append(header);
 
@@ -296,13 +301,6 @@ function renderTrack() {
         const actualIndex = stack.camels.indexOf(camel);
         const row = document.createElement("div");
         row.className = "stack-row";
-        if (displayIndex === 0) {
-          const topLabel = document.createElement("span");
-          topLabel.className = "top-label";
-          topLabel.textContent = "Top";
-          topLabel.style.gridColumn = "1 / -1";
-          row.append(topLabel);
-        }
         row.append(camelButton(camel));
         const controls = document.createElement("span");
         controls.className = "stack-order";
@@ -354,11 +352,11 @@ function analysisPayload() {
 
 function validateClientState() {
   const remaining = ALL_DICE.filter((die) => !state.rolledDice.includes(die));
-  if (remaining.length < 2) return "At least two dice must still be inside the pyramid. Unmark a rolled die in step 1 to continue.";
+  if (remaining.length < 2) return "At least two dice must still be inside the pyramid. Unmark a rolled die in step 1 to continue";
   const trapSpaces = state.traps.map((trap) => trap.space).sort((a, b) => a - b);
   for (let index = 1; index < trapSpaces.length; index += 1) {
     if (trapSpaces[index] - trapSpaces[index - 1] === 1) {
-      return `Spectator tiles cannot be adjacent (spaces ${trapSpaces[index - 1]} and ${trapSpaces[index]}). Remove one of them to continue.`;
+      return `Spectator tiles cannot be adjacent (spaces ${trapSpaces[index - 1]} and ${trapSpaces[index]}). Remove one of them to continue`;
     }
   }
   return null;
@@ -401,7 +399,6 @@ function showMessage(text) {
 
 function hideResults() {
   elements.results.hidden = true;
-  elements.resultsEmpty.hidden = false;
 }
 
 const LOCALE = document.documentElement.lang || "en";
@@ -466,10 +463,9 @@ function renderResults(result, elapsedMs) {
   elements.summaryCards.innerHTML = [
     ["Outcomes", formatNumber(result.maximumObservableOutcomes, 0)],
     ["Race ends", formatPercent(result.raceEndProbability)],
-    ["Expected rolls", formatNumber(result.diceRevealed.mean, 2)],
-    ["Probability checked", formatPercent(result.probabilitySum)],
   ].map(([label, value]) => `<div class="summary-card"><span>${label}</span><strong>${value}</strong></div>`).join("");
   const ordinal = ["1st", "2nd", "3rd", "4th", "5th"];
+  const positionIcons = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
 
   const forecastOrder = [...RACING_CAMELS].sort((first, second) => compareForecasts(result, first, second));
   const rankRows = forecastOrder.map((camel, forecastIndex) => {
@@ -477,10 +473,10 @@ function renderResults(result, elapsedMs) {
     const cells = metrics.rankProbabilities.map((probability) =>
       `<td class="probability-cell" style="--probability:${probability}">${formatPercent(probability)}</td>`,
     ).join("");
-    return `<tr class="${forecastIndex === 0 ? "winner-row" : ""}"><td><span class="forecast-rank rank-${forecastIndex + 1}" title="Forecast position ${forecastIndex + 1}">${forecastIndex + 1}</span>${camelNameMarkup(camel)}</td>${cells}<td>${formatNumber(metrics.expectedRank, 2)}</td></tr>`;
+    return `<tr class="${forecastIndex === 0 ? "winner-row" : ""}"><td><span class="forecast-cell"><span class="forecast-rank" title="Forecast position ${forecastIndex + 1}">${positionIcons[forecastIndex]}</span>${camelNameMarkup(camel)}</span></td>${cells}<td>${formatNumber(metrics.expectedRank, 2)}</td></tr>`;
   });
   elements.rankTable.innerHTML = tableMarkup(
-    ["Forecast", ...ordinal.map((label) => `<span class="rank-heading">${label}</span>`), "Avg rank"],
+    ["Forecast", ...ordinal.map((label, index) => `<span class="rank-heading"><span aria-hidden="true">${positionIcons[index]}</span> ${label}</span>`), "Avg rank"],
     rankRows,
   );
 
@@ -521,10 +517,8 @@ function renderResults(result, elapsedMs) {
     elements.tileTable.innerHTML = tableMarkup(["Tile", "Chance triggered", "Expected triggers / EP"], tileRows);
   }
 
-  elements.resultTime.textContent = `Calculated in ${formatNumber(elapsedMs / 1000, 2)} s`;
-  elements.liveStatus.textContent = `Analysis complete: ${formatNumber(result.maximumObservableOutcomes, 0)} outcomes. Most likely leg winner: ${forecastOrder[0]}.`;
+  elements.liveStatus.textContent = `Analysis complete: ${formatNumber(result.maximumObservableOutcomes, 0)} outcomes. Most likely leg winner: ${forecastOrder[0]}`;
   elements.results.hidden = false;
-  elements.resultsEmpty.hidden = true;
   elements.results.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 }
 
@@ -543,7 +537,7 @@ function resetBoard() {
   hideResults();
   showMessage(null);
   undoSnapshot = snapshot;
-  elements.noticeText.textContent = "Board reset to the starting setup.";
+  elements.noticeText.textContent = "Board reset to the starting setup";
   elements.notice.hidden = false;
   noticeTimer = setTimeout(hideNotice, 8000);
 }
@@ -553,11 +547,29 @@ function undoReset() {
   state = undoSnapshot;
   saveState();
   renderAll();
-  elements.liveStatus.textContent = "Previous board restored.";
+  elements.liveStatus.textContent = "Previous board restored";
 }
 
 document.querySelector("#clear-board").addEventListener("click", resetBoard);
 elements.noticeUndo.addEventListener("click", undoReset);
 elements.analyze.addEventListener("click", runAnalysis);
+
+// Desktop layout is a 1536 × 704 canvas (see styles.css); zoom it to fill the window so the
+// proportions stay the same at any Windows display scaling or browser zoom.
+const DESIGN_WIDTH = 1536;
+const DESIGN_HEIGHT = 704;
+function fitToScreen() {
+  const main = document.querySelector("main");
+  const width = document.documentElement.clientWidth;
+  if (width < 1024) {
+    main.style.zoom = "";
+    return;
+  }
+  const scale = Math.min(width / DESIGN_WIDTH, window.innerHeight / DESIGN_HEIGHT);
+  main.style.zoom = String(Math.floor(scale * 1000) / 1000);
+}
+window.addEventListener("resize", fitToScreen);
+if ("ResizeObserver" in window) new ResizeObserver(fitToScreen).observe(document.documentElement);
+fitToScreen();
 
 renderAll();
