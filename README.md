@@ -8,7 +8,7 @@ It models camel towers, both crazy camels, the grey-die exceptions, cheering and
 
 ### Windows executable — no installation
 
-1. Download `CamelUpAnalyzer.exe` from this GitHub release.
+1. Download `CamelUpAnalyzer.exe` from the [latest GitHub release](https://github.com/Toro1401/Camel-Up_analyzer/releases/latest).
 2. Double-click the executable.
 3. Your browser opens automatically with the analyzer.
 4. Keep the small terminal window open while using the app.
@@ -30,15 +30,25 @@ On Windows, you can instead double-click `start-interface.cmd`.
 
 ## Using the interface
 
-The interface lets you:
+The race track sits on the left. The setup steps and the **Analyze every outcome** button sit on the right.
 
-- Mark dice that have already been rolled
-- Drag or click camels onto the 16 track spaces
-- Arrange towers in exact top-to-bottom order
-- Cycle empty spaces between no tile, cheering and booing
-- Calculate exact finishing and movement probabilities
+1. **Dice**: click each die that has already come out of the pyramid. The panel shows how many dice are still inside.
+2. **Camels**: drag a camel onto a track space, or click a camel and then click a space. With the keyboard, select a camel, focus a space and press Enter or Space. Each space lists its tower from the top camel down. Use the ▲ ▼ buttons to change the order.
+3. **Spectator tiles**: use the **Tile** button on an empty space to cycle between no tile, cheering (+1) and booing (−1). Tile buttons are hidden where a tile is not allowed: on space 1, under a camel tower, or next to another tile.
 
-The current setup is saved automatically in the browser.
+Then select **Analyze every outcome**. The results appear below the board:
+
+- The number of outcomes enumerated and the chance that the race ends during this leg
+- **Finishing probabilities**: each racing camel's chance of finishing 🥇 1st to 5️⃣ 5th, plus its average rank. Camels are ordered by expected result, and darker cells mean more likely outcomes.
+- **Movement**: average final space, net move, total distance travelled and their variances for all seven camels, crazy camels included
+- **Spectator tiles**: the chance each tile is triggered and the Egyptian Pounds it is expected to earn. This table appears only when tiles are placed.
+
+Other details:
+
+- **Reset board** restores the starting setup. You can undo it for 8 seconds.
+- The current setup is saved automatically in the browser.
+- On screens at least 1024 px wide, the whole setup fits in the window without scrolling. The layout scales with the window, so it keeps the same proportions at any Windows display scaling or browser zoom.
+- Narrower windows switch to a single column, with the analyze button fixed at the bottom of the screen.
 
 ## Build the Windows executable
 
@@ -66,7 +76,7 @@ Do not commit the large generated executable into the repository. Instead:
 
 1. Open the repository on GitHub and select **Releases**.
 2. Select **Draft a new release**.
-3. Create a tag such as `v1.0.0`.
+3. Create a new version tag such as `v1.2.0`. Existing releases are `v1.0.0` and `v1.1.0` (the redesigned interface).
 4. Drag `dist\CamelUpAnalyzer.exe` into the release attachments area.
 5. Publish the release and send its link to your friend.
 
