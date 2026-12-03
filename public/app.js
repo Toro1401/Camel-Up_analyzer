@@ -229,6 +229,7 @@ function renderTrack() {
     const spaceElement = document.createElement("article");
     spaceElement.className = `track-space space-${space}${trap ? ` has-${trap.side}` : ""}${space === 1 ? " finish-space" : ""}`;
     spaceElement.dataset.space = String(space);
+    spaceElement.style.setProperty("--n", String(stack ? stack.camels.length : 0));
     spaceElement.tabIndex = 0;
     spaceElement.setAttribute("aria-label", describeSpace(space, stack, trap));
     spaceElement.addEventListener("click", () => {
